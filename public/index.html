@@ -2,13 +2,15 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Libres - Teste WebRTC com sinalização</title>
+  <title>Libres - Teste de pareamento</title>
 </head>
 <body>
-  <h1>Teste WebRTC entre abas</h1>
+  <h1>Libres - Teste de pareamento</h1>
   <button id="startBtn">1. Ligar câmera</button>
-  <button id="callBtn" disabled>2. Iniciar chamada</button>
-  <br><br>
+  <button id="findBtn" disabled>2. Procurar parceiro</button>
+  <button id="leaveBtn" disabled>Encerrar</button>
+  <p id="status">Ligue a câmera para começar.</p>
+
   <div style="display:flex; gap:16px;">
     <div>
       <p>Vídeo local</p>
@@ -24,15 +26,32 @@
   <script>
     const socket = io();
     const startBtn = document.getElementById('startBtn');
-    const callBtn = document.getElementById('callBtn');
+    const findBtn = document.getElementById('findBtn');
+    const leaveBtn = document.getElementById('leaveBtn');
+    const statusEl = document.getElementById('status');
     const localVideo = document.getElementById('localVideo');
     const remoteVideo = document.getElementById('remoteVideo');
 
     let localStream;
-    let pc;
+    let pc = null;
     let pendingCandidates = [];
 
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function closeConnection() {
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      pendingCandidates = [];
+      remoteVideo.srcObject = null;
+    }
+
     function createPeerConnection() {
+      if (pc) pc.close();
+
       pc = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       });
@@ -43,6 +62,10 @@
 
       pc.ontrack = (e) => {
         remoteVideo.srcObject = e.streams[0];
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc && pc.connectionState === 'connected') setStatus('Conectado!');
       };
 
       localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
@@ -57,26 +80,41 @@
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         localVideo.srcObject = localStream;
-        callBtn.disabled = false;
+        startBtn.disabled = true;
+        findBtn.disabled = false;
+        setStatus('Câmera ligada. Clique em "Procurar parceiro".');
       } catch (err) {
         alert('Não foi possível acessar a câmera: ' + err.message);
       }
     });
 
-    // Quem clica em "Iniciar chamada" envia a oferta
-    callBtn.addEventListener('click', async () => {
-      createPeerConnection();
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      socket.emit('offer', offer);
+    findBtn.addEventListener('click', () => {
+      socket.emit('join-queue');
+      findBtn.disabled = true;
+      leaveBtn.disabled = false;
     });
 
-    // Quem recebe a oferta responde
-    socket.on('offer', async (offer) => {
-      if (!localStream) {
-        alert('Ligue a câmera antes de receber uma chamada.');
-        return;
+    leaveBtn.addEventListener('click', () => {
+      socket.emit('leave');
+      closeConnection();
+      findBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setStatus('Chamada encerrada.');
+    });
+
+    socket.on('waiting', () => setStatus('Aguardando outro usuário...'));
+
+    socket.on('matched', async ({ initiator }) => {
+      setStatus('Parceiro encontrado! Conectando...');
+      if (initiator) {
+        createPeerConnection();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('offer', offer);
       }
+    });
+
+    socket.on('offer', async (offer) => {
       createPeerConnection();
       await pc.setRemoteDescription(offer);
       await flushCandidates();
@@ -90,10 +128,16 @@
       await flushCandidates();
     });
 
-    // Candidatos que chegam antes da descrição remota ficam na fila
     socket.on('ice-candidate', async (candidate) => {
       if (pc && pc.remoteDescription) await pc.addIceCandidate(candidate);
       else pendingCandidates.push(candidate);
+    });
+
+    socket.on('partner-left', () => {
+      closeConnection();
+      findBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setStatus('O outro usuário saiu.');
     });
   </script>
 </body>
