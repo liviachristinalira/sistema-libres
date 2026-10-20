@@ -1,0 +1,17 @@
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: libres-db
+    restart: always
+    environment:
+      POSTGRES_USER: libres_user
+      POSTGRES_PASSWORD: libres_pass
+      POSTGRES_DB: libres_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - libres_pgdata:/var/lib/postgresql/data
+
+volumes:
+  libres_pgdata:

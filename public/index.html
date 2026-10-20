@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Libres - Teste WebRTC loopback</title>
+</head>
+<body>
+  <h1>Teste WebRTC (loopback)</h1>
+  <button id="startBtn">1. Ligar câmera</button>
+  <button id="callBtn" disabled>2. Iniciar conexão</button>
+  <br><br>
+  <div style="display:flex; gap:16px;">
+    <div>
+      <p>Vídeo local</p>
+      <video id="localVideo" autoplay playsinline muted width="320"></video>
+    </div>
+    <div>
+      <p>Vídeo remoto (recebido pela conexão)</p>
+      <video id="remoteVideo" autoplay playsinline width="320"></video>
+    </div>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById('startBtn');
+    const callBtn = document.getElementById('callBtn');
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+
+    let localStream;
+
+    startBtn.addEventListener('click', async () => {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
+        });
+        localVideo.srcObject = localStream;
+        callBtn.disabled = false;
+      } catch (err) {
+        console.error('Erro ao acessar a câmera:', err);
+        alert('Não foi possível acessar a câmera: ' + err.message);
+      }
+    });
+
+    callBtn.addEventListener('click', async () => {
+      // Duas pontas da conexão na mesma página
+      const pcA = new RTCPeerConnection();
+      const pcB = new RTCPeerConnection();
+
+      // Cada ponta envia seus candidatos ICE para a outra
+      pcA.onicecandidate = (e) => e.candidate && pcB.addIceCandidate(e.candidate);
+      pcB.onicecandidate = (e) => e.candidate && pcA.addIceCandidate(e.candidate);
+
+      // Quando B receber a mídia, mostra no vídeo remoto
+      pcB.ontrack = (e) => {
+        remoteVideo.srcObject = e.streams[0];
+      };
+
+      // A envia as trilhas da câmera
+      localStream.getTracks().forEach((track) => pcA.addTrack(track, localStream));
+
+      // Troca de offer/answer (em um app real, isso passa pelo servidor de sinalização)
+      const offer = await pcA.createOffer();
+      await pcA.setLocalDescription(offer);
+      await pcB.setRemoteDescription(offer);
+
+      const answer = await pcB.createAnswer();
+      await pcB.setLocalDescription(answer);
+      await pcA.setRemoteDescription(answer);
+
+      callBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
