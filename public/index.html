@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Libres - Teste WebRTC loopback</title>
+  <title>Libres - Teste WebRTC com sinalização</title>
 </head>
 <body>
-  <h1>Teste WebRTC (loopback)</h1>
+  <h1>Teste WebRTC entre abas</h1>
   <button id="startBtn">1. Ligar câmera</button>
-  <button id="callBtn" disabled>2. Iniciar conexão</button>
+  <button id="callBtn" disabled>2. Iniciar chamada</button>
   <br><br>
   <div style="display:flex; gap:16px;">
     <div>
@@ -15,60 +15,85 @@
       <video id="localVideo" autoplay playsinline muted width="320"></video>
     </div>
     <div>
-      <p>Vídeo remoto (recebido pela conexão)</p>
+      <p>Vídeo remoto</p>
       <video id="remoteVideo" autoplay playsinline width="320"></video>
     </div>
   </div>
 
+  <script src="/socket.io/socket.io.js"></script>
   <script>
+    const socket = io();
     const startBtn = document.getElementById('startBtn');
     const callBtn = document.getElementById('callBtn');
     const localVideo = document.getElementById('localVideo');
     const remoteVideo = document.getElementById('remoteVideo');
 
     let localStream;
+    let pc;
+    let pendingCandidates = [];
+
+    function createPeerConnection() {
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      });
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) socket.emit('ice-candidate', e.candidate);
+      };
+
+      pc.ontrack = (e) => {
+        remoteVideo.srcObject = e.streams[0];
+      };
+
+      localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+    }
+
+    async function flushCandidates() {
+      for (const c of pendingCandidates) await pc.addIceCandidate(c);
+      pendingCandidates = [];
+    }
 
     startBtn.addEventListener('click', async () => {
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: true,
-        });
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         localVideo.srcObject = localStream;
         callBtn.disabled = false;
       } catch (err) {
-        console.error('Erro ao acessar a câmera:', err);
         alert('Não foi possível acessar a câmera: ' + err.message);
       }
     });
 
+    // Quem clica em "Iniciar chamada" envia a oferta
     callBtn.addEventListener('click', async () => {
-      // Duas pontas da conexão na mesma página
-      const pcA = new RTCPeerConnection();
-      const pcB = new RTCPeerConnection();
+      createPeerConnection();
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('offer', offer);
+    });
 
-      // Cada ponta envia seus candidatos ICE para a outra
-      pcA.onicecandidate = (e) => e.candidate && pcB.addIceCandidate(e.candidate);
-      pcB.onicecandidate = (e) => e.candidate && pcA.addIceCandidate(e.candidate);
+    // Quem recebe a oferta responde
+    socket.on('offer', async (offer) => {
+      if (!localStream) {
+        alert('Ligue a câmera antes de receber uma chamada.');
+        return;
+      }
+      createPeerConnection();
+      await pc.setRemoteDescription(offer);
+      await flushCandidates();
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socket.emit('answer', answer);
+    });
 
-      // Quando B receber a mídia, mostra no vídeo remoto
-      pcB.ontrack = (e) => {
-        remoteVideo.srcObject = e.streams[0];
-      };
+    socket.on('answer', async (answer) => {
+      await pc.setRemoteDescription(answer);
+      await flushCandidates();
+    });
 
-      // A envia as trilhas da câmera
-      localStream.getTracks().forEach((track) => pcA.addTrack(track, localStream));
-
-      // Troca de offer/answer (em um app real, isso passa pelo servidor de sinalização)
-      const offer = await pcA.createOffer();
-      await pcA.setLocalDescription(offer);
-      await pcB.setRemoteDescription(offer);
-
-      const answer = await pcB.createAnswer();
-      await pcB.setLocalDescription(answer);
-      await pcA.setRemoteDescription(answer);
-
-      callBtn.disabled = true;
+    // Candidatos que chegam antes da descrição remota ficam na fila
+    socket.on('ice-candidate', async (candidate) => {
+      if (pc && pc.remoteDescription) await pc.addIceCandidate(candidate);
+      else pendingCandidates.push(candidate);
     });
   </script>
 </body>
