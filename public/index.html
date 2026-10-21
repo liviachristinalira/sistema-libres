@@ -2,43 +2,204 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Libres - Teste de pareamento</title>
+  <title>Libres - Teste</title>
 </head>
 <body>
-  <h1>Libres - Teste de pareamento</h1>
-  <button id="startBtn">1. Ligar câmera</button>
-  <button id="findBtn" disabled>2. Procurar parceiro</button>
-  <button id="leaveBtn" disabled>Encerrar</button>
-  <p id="status">Ligue a câmera para começar.</p>
+  <h1>Libres</h1>
 
-  <div style="display:flex; gap:16px;">
-    <div>
-      <p>Vídeo local</p>
-      <video id="localVideo" autoplay playsinline muted width="320"></video>
+  <!-- Cadastro e login -->
+  <section id="authSection">
+    <h2>Entrar</h2>
+    <p>
+      <input id="email" type="email" placeholder="E-mail">
+      <input id="password" type="password" placeholder="Senha (mínimo 6 caracteres)">
+      <button id="loginBtn">Entrar</button>
+    </p>
+    <h2>Novo cadastro</h2>
+    <p>Preencha e-mail e senha acima e complete os dados abaixo.</p>
+    <p>
+      <input id="nome" placeholder="Nome">
+      <select id="myRole">
+        <option value="aluno">aluno</option>
+        <option value="professor">professor</option>
+      </select>
+      <select id="myProfile">
+        <option value="ouvinte">ouvinte</option>
+        <option value="surdo">surdo</option>
+      </select>
+      <button id="signupBtn">Cadastrar</button>
+    </p>
+    <p id="authStatus"></p>
+  </section>
+
+  <!-- Chamada -->
+  <section id="callSection" hidden>
+    <p id="userInfo"></p>
+    <button id="logoutBtn">Sair</button>
+    <hr>
+    <button id="startBtn">1. Ligar câmera</button>
+    <button id="findBtn" disabled>2. Procurar parceiro</button>
+    <button id="leaveBtn" disabled>Encerrar</button>
+    <p>
+      Procuro:
+      <select id="wantRole">
+        <option value="qualquer">qualquer papel</option>
+        <option value="professor">professor</option>
+        <option value="aluno">aluno</option>
+      </select>
+      <select id="wantProfile">
+        <option value="qualquer">qualquer perfil</option>
+        <option value="ouvinte">ouvinte</option>
+        <option value="surdo">surdo</option>
+      </select>
+    </p>
+    <p id="status">Ligue a câmera para começar.</p>
+
+    <div style="display:flex; gap:16px;">
+      <div>
+        <p>Vídeo local</p>
+        <video id="localVideo" autoplay playsinline muted width="320"></video>
+      </div>
+      <div>
+        <p>Vídeo remoto</p>
+        <video id="remoteVideo" autoplay playsinline width="320"></video>
+      </div>
     </div>
-    <div>
-      <p>Vídeo remoto</p>
-      <video id="remoteVideo" autoplay playsinline width="320"></video>
-    </div>
-  </div>
+  </section>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    const startBtn = document.getElementById('startBtn');
-    const findBtn = document.getElementById('findBtn');
-    const leaveBtn = document.getElementById('leaveBtn');
-    const statusEl = document.getElementById('status');
-    const localVideo = document.getElementById('localVideo');
-    const remoteVideo = document.getElementById('remoteVideo');
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
-    let localStream;
+    const firebaseConfig = {
+      apiKey: "AIzaSyBaZx8jNUavEvQ0VkV1zXHki8BfxPjgAuk",
+      authDomain: "libres-app-afabb.firebaseapp.com",
+      projectId: "libres-app-afabb",
+      storageBucket: "libres-app-afabb.firebasestorage.app",
+      messagingSenderId: "301113690531",
+      appId: "1:301113690531:web:98ab749188625d64aa7216"
+    };
+
+    const firebaseAuth = getAuth(initializeApp(firebaseConfig));
+    const socket = io({ autoConnect: false });
+
+    const $ = (id) => document.getElementById(id);
+    const authSection = $('authSection');
+    const callSection = $('callSection');
+    const authStatus = $('authStatus');
+    const statusEl = $('status');
+    const localVideo = $('localVideo');
+    const remoteVideo = $('remoteVideo');
+    const startBtn = $('startBtn');
+    const findBtn = $('findBtn');
+    const leaveBtn = $('leaveBtn');
+
+    let localStream = null;
     let pc = null;
     let pendingCandidates = [];
 
-    function setStatus(text) {
-      statusEl.textContent = text;
+    const setAuthStatus = (text) => (authStatus.textContent = text);
+    const setStatus = (text) => (statusEl.textContent = text);
+
+    // ---------- Cadastro e login ----------
+
+    async function enterApp(user) {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/users/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setAuthStatus('Seu cadastro não foi encontrado no servidor.');
+        return;
+      }
+      const me = await res.json();
+      $('userInfo').textContent = `Logada como ${me.nome || me.email} (${me.role}, ${me.profile})`;
+
+      socket.auth = { token };
+      socket.connect();
+
+      authSection.hidden = true;
+      callSection.hidden = false;
+      setAuthStatus('');
     }
+
+        $('signupBtn').addEventListener('click', async () => {
+      try {
+        let cred;
+        try {
+          cred = await createUserWithEmailAndPassword(
+            firebaseAuth, $('email').value, $('password').value
+          );
+        } catch (err) {
+          // Conta já existe no Firebase (ex.: cadastro anterior que não salvou o perfil):
+          // entra com a mesma senha e completa o perfil no servidor
+          if (err.code !== 'auth/email-already-in-use') throw err;
+          cred = await signInWithEmailAndPassword(
+            firebaseAuth, $('email').value, $('password').value
+          );
+        }
+
+        const token = await cred.user.getIdToken();
+        const res = await fetch('/api/users/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            nome: $('nome').value,
+            role: $('myRole').value,
+            profile: $('myProfile').value,
+          }),
+        });
+        if (!res.ok) throw new Error('Falha ao salvar o perfil no servidor');
+        await enterApp(cred.user);
+      } catch (err) {
+        setAuthStatus('Erro no cadastro: ' + err.message);
+      }
+    });
+
+    $('loginBtn').addEventListener('click', async () => {
+      try {
+        const cred = await signInWithEmailAndPassword(
+          firebaseAuth, $('email').value, $('password').value
+        );
+        await enterApp(cred.user);
+      } catch (err) {
+        setAuthStatus('Erro ao entrar: ' + err.message);
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', async () => {
+      socket.disconnect();
+      closeConnection();
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+        localVideo.srcObject = null;
+      }
+      await signOut(firebaseAuth);
+      startBtn.disabled = false;
+      findBtn.disabled = true;
+      leaveBtn.disabled = true;
+      setStatus('Ligue a câmera para começar.');
+      callSection.hidden = true;
+      authSection.hidden = false;
+    });
+
+    socket.on('connect_error', (err) => {
+      callSection.hidden = true;
+      authSection.hidden = false;
+      setAuthStatus('Não foi possível conectar: ' + err.message);
+    });
+
+    // ---------- Chamada ----------
 
     function closeConnection() {
       if (pc) {
@@ -59,11 +220,9 @@
       pc.onicecandidate = (e) => {
         if (e.candidate) socket.emit('ice-candidate', e.candidate);
       };
-
       pc.ontrack = (e) => {
         remoteVideo.srcObject = e.streams[0];
       };
-
       pc.onconnectionstatechange = () => {
         if (pc && pc.connectionState === 'connected') setStatus('Conectado!');
       };
@@ -89,9 +248,12 @@
     });
 
     findBtn.addEventListener('click', () => {
-      socket.emit('join-queue');
+      socket.emit('join-queue', {
+        want: { role: $('wantRole').value, profile: $('wantProfile').value },
+      });
       findBtn.disabled = true;
       leaveBtn.disabled = false;
+      setStatus('Procurando...');
     });
 
     leaveBtn.addEventListener('click', () => {
@@ -102,7 +264,25 @@
       setStatus('Chamada encerrada.');
     });
 
-    socket.on('waiting', () => setStatus('Aguardando outro usuário...'));
+    socket.on('waiting', () => setStatus('Aguardando alguém com o perfil procurado...'));
+
+    socket.on('no-match', () => {
+      findBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setStatus('Não encontramos ninguém com o perfil procurado. Escolha outro filtro e tente novamente.');
+    });
+
+    socket.on('invalid-filters', () => {
+      findBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setStatus('Filtros inválidos. Confira as opções escolhidas.');
+    });
+
+    socket.on('profile-incomplete', () => {
+      findBtn.disabled = false;
+      leaveBtn.disabled = true;
+      setStatus('Seu perfil está sem papel ou perfil auditivo. Complete o cadastro.');
+    });
 
     socket.on('matched', async ({ initiator }) => {
       setStatus('Parceiro encontrado! Conectando...');

@@ -112,4 +112,23 @@ async function deleteUser(req, res) {
   }
 }
 
-module.exports = { syncUser, getUser, updateUser, deleteUser };
+// Busca o usuário logado pelo firebase_uid do token
+async function getMe(req, res) {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM users WHERE firebase_uid = $1',
+      [req.firebaseUser.uid]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao buscar usuário' });
+  }
+}
+
+module.exports = { syncUser, getMe, getUser, updateUser, deleteUser };
