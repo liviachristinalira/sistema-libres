@@ -32,14 +32,12 @@
     <p id="authStatus"></p>
   </section>
 
-  <!-- Chamada -->
+  <!-- Sala de chamada -->
   <section id="callSection" hidden>
     <p id="userInfo"></p>
     <button id="logoutBtn">Sair</button>
     <hr>
-    <button id="startBtn">1. Ligar câmera</button>
-    <button id="findBtn" disabled>2. Procurar parceiro</button>
-    <button id="leaveBtn" disabled>Encerrar</button>
+
     <p>
       Procuro:
       <select id="wantRole">
@@ -53,7 +51,17 @@
         <option value="surdo">surdo</option>
       </select>
     </p>
+
+    <p>
+      <button id="startBtn">1. Ligar câmera</button>
+      <button id="findBtn" disabled>2. Procurar parceiro</button>
+      <button id="nextBtn" disabled>Próximo</button>
+      <button id="leaveBtn" disabled>Encerrar</button>
+    </p>
+
+    <p>Estado: <strong id="stateLabel">Câmera desligada</strong></p>
     <p id="status">Ligue a câmera para começar.</p>
+    <p id="partnerInfo"></p>
 
     <div style="display:flex; gap:16px;">
       <div>
@@ -76,15 +84,7 @@
       signInWithEmailAndPassword,
       signOut,
     } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBaZx8jNUavEvQ0VkV1zXHki8BfxPjgAuk",
-      authDomain: "libres-app-afabb.firebaseapp.com",
-      projectId: "libres-app-afabb",
-      storageBucket: "libres-app-afabb.firebasestorage.app",
-      messagingSenderId: "301113690531",
-      appId: "1:301113690531:web:98ab749188625d64aa7216"
-    };
+    import { firebaseConfig } from './firebase-config.js';
 
     const firebaseAuth = getAuth(initializeApp(firebaseConfig));
     const socket = io({ autoConnect: false });
@@ -94,18 +94,49 @@
     const callSection = $('callSection');
     const authStatus = $('authStatus');
     const statusEl = $('status');
+    const stateLabel = $('stateLabel');
+    const partnerInfo = $('partnerInfo');
     const localVideo = $('localVideo');
     const remoteVideo = $('remoteVideo');
     const startBtn = $('startBtn');
     const findBtn = $('findBtn');
+    const nextBtn = $('nextBtn');
     const leaveBtn = $('leaveBtn');
+    const wantRole = $('wantRole');
+    const wantProfile = $('wantProfile');
 
     let localStream = null;
     let pc = null;
     let pendingCandidates = [];
+    let state = 'noCamera';
 
     const setAuthStatus = (text) => (authStatus.textContent = text);
     const setStatus = (text) => (statusEl.textContent = text);
+
+    // ---------- Estados da sala de chamada ----------
+
+    // find/next/leave: quais botões ficam ativos; lock: trava os menus de filtro
+    const STATES = {
+      noCamera:   { label: 'Câmera desligada',  find: false, next: false, leave: false, lock: false },
+      idle:       { label: 'Pronto',            find: true,  next: false, leave: false, lock: false },
+      searching:  { label: 'Procurando',        find: false, next: false, leave: true,  lock: true },
+      connecting: { label: 'Conectando',        find: false, next: true,  leave: true,  lock: true },
+      inCall:     { label: 'Em chamada',        find: false, next: true,  leave: true,  lock: true },
+      ended:      { label: 'Chamada encerrada', find: true,  next: false, leave: false, lock: false },
+    };
+
+    function setState(name, message) {
+      const s = STATES[name];
+      state = name;
+      stateLabel.textContent = s.label;
+      findBtn.disabled = !s.find;
+      nextBtn.disabled = !s.next;
+      leaveBtn.disabled = !s.leave;
+      wantRole.disabled = s.lock;
+      wantProfile.disabled = s.lock;
+      if (message !== undefined) setStatus(message);
+      if (name !== 'connecting' && name !== 'inCall') partnerInfo.textContent = '';
+    }
 
     // ---------- Cadastro e login ----------
 
@@ -129,7 +160,7 @@
       setAuthStatus('');
     }
 
-        $('signupBtn').addEventListener('click', async () => {
+    $('signupBtn').addEventListener('click', async () => {
       try {
         let cred;
         try {
@@ -180,15 +211,13 @@
       socket.disconnect();
       closeConnection();
       if (localStream) {
-        localStream.getTracks().forEach((t) => t.stop());
+        localStream.getTracks().forEach((t) => t.stop()); // libera a câmera
         localStream = null;
         localVideo.srcObject = null;
       }
       await signOut(firebaseAuth);
       startBtn.disabled = false;
-      findBtn.disabled = true;
-      leaveBtn.disabled = true;
-      setStatus('Ligue a câmera para começar.');
+      setState('noCamera', 'Ligue a câmera para começar.');
       callSection.hidden = true;
       authSection.hidden = false;
     });
@@ -199,10 +228,20 @@
       setAuthStatus('Não foi possível conectar: ' + err.message);
     });
 
+    socket.on('disconnect', (reason) => {
+      if (reason === 'io client disconnect') return; // saída voluntária
+      closeConnection();
+      if (localStream) setState('ended', 'Você foi desconectado do servidor. Recarregue a página para tentar de novo.');
+    });
+
     // ---------- Chamada ----------
 
     function closeConnection() {
       if (pc) {
+        // remove os ouvintes para eventos antigos não mudarem o estado da tela
+        pc.onicecandidate = null;
+        pc.ontrack = null;
+        pc.onconnectionstatechange = null;
         pc.close();
         pc = null;
       }
@@ -211,7 +250,7 @@
     }
 
     function createPeerConnection() {
-      if (pc) pc.close();
+      closeConnection();
 
       pc = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -220,11 +259,23 @@
       pc.onicecandidate = (e) => {
         if (e.candidate) socket.emit('ice-candidate', e.candidate);
       };
+
       pc.ontrack = (e) => {
         remoteVideo.srcObject = e.streams[0];
       };
+
       pc.onconnectionstatechange = () => {
-        if (pc && pc.connectionState === 'connected') setStatus('Conectado!');
+        if (!pc) return;
+        const s = pc.connectionState;
+        if (s === 'connected') {
+          setState('inCall', 'Conectado!');
+        } else if (s === 'disconnected') {
+          setStatus('Conexão instável... aguardando reconexão.');
+        } else if (s === 'failed') {
+          socket.emit('leave');
+          closeConnection();
+          setState('ended', 'A conexão caiu. Clique em “Procurar parceiro” para tentar de novo.');
+        }
       };
 
       localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
@@ -235,57 +286,58 @@
       pendingCandidates = [];
     }
 
+    function searchPartner() {
+      socket.emit('join-queue', {
+        want: { role: wantRole.value, profile: wantProfile.value },
+      });
+      setState('searching', 'Procurando alguém com o perfil escolhido...');
+    }
+
     startBtn.addEventListener('click', async () => {
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         localVideo.srcObject = localStream;
         startBtn.disabled = true;
-        findBtn.disabled = false;
-        setStatus('Câmera ligada. Clique em "Procurar parceiro".');
+        setState('idle', 'Câmera ligada. Escolha o filtro e clique em “Procurar parceiro”.');
       } catch (err) {
         alert('Não foi possível acessar a câmera: ' + err.message);
       }
     });
 
-    findBtn.addEventListener('click', () => {
-      socket.emit('join-queue', {
-        want: { role: $('wantRole').value, profile: $('wantProfile').value },
-      });
-      findBtn.disabled = true;
-      leaveBtn.disabled = false;
-      setStatus('Procurando...');
-    });
+    findBtn.addEventListener('click', searchPartner);
 
-    leaveBtn.addEventListener('click', () => {
+    // Próximo: encerra a chamada atual e já procura outra pessoa, com os mesmos filtros
+    nextBtn.addEventListener('click', () => {
       socket.emit('leave');
       closeConnection();
-      findBtn.disabled = false;
-      leaveBtn.disabled = true;
-      setStatus('Chamada encerrada.');
+      searchPartner();
+    });
+
+    // Encerrar: sai da chamada (ou cancela a busca) e para
+    leaveBtn.addEventListener('click', () => {
+      const wasSearching = state === 'searching';
+      socket.emit('leave');
+      closeConnection();
+      setState('ended', wasSearching ? 'Busca cancelada.' : 'Chamada encerrada.');
     });
 
     socket.on('waiting', () => setStatus('Aguardando alguém com o perfil procurado...'));
 
     socket.on('no-match', () => {
-      findBtn.disabled = false;
-      leaveBtn.disabled = true;
-      setStatus('Não encontramos ninguém com o perfil procurado. Escolha outro filtro e tente novamente.');
+      setState('idle', 'Não encontramos ninguém com o perfil procurado. Escolha outro filtro e tente novamente.');
     });
 
     socket.on('invalid-filters', () => {
-      findBtn.disabled = false;
-      leaveBtn.disabled = true;
-      setStatus('Filtros inválidos. Confira as opções escolhidas.');
+      setState('idle', 'Filtros inválidos. Confira as opções escolhidas.');
     });
 
     socket.on('profile-incomplete', () => {
-      findBtn.disabled = false;
-      leaveBtn.disabled = true;
-      setStatus('Seu perfil está sem papel ou perfil auditivo. Complete o cadastro.');
+      setState('idle', 'Seu perfil está sem papel ou perfil auditivo. Complete o cadastro.');
     });
 
-    socket.on('matched', async ({ initiator }) => {
-      setStatus('Parceiro encontrado! Conectando...');
+    socket.on('matched', async ({ initiator, partner }) => {
+      setState('connecting', 'Parceiro encontrado! Conectando...');
+      partnerInfo.textContent = `Parceiro: ${partner.nome} (${partner.role}, ${partner.profile})`;
       if (initiator) {
         createPeerConnection();
         const offer = await pc.createOffer();
@@ -304,20 +356,20 @@
     });
 
     socket.on('answer', async (answer) => {
+      if (!pc) return;
       await pc.setRemoteDescription(answer);
       await flushCandidates();
     });
 
     socket.on('ice-candidate', async (candidate) => {
-      if (pc && pc.remoteDescription) await pc.addIceCandidate(candidate);
+      if (!pc) return; // chamada já encerrada: ignora candidatos atrasados
+      if (pc.remoteDescription) await pc.addIceCandidate(candidate);
       else pendingCandidates.push(candidate);
     });
 
     socket.on('partner-left', () => {
       closeConnection();
-      findBtn.disabled = false;
-      leaveBtn.disabled = true;
-      setStatus('O outro usuário saiu.');
+      setState('ended', 'O outro usuário saiu da chamada.');
     });
   </script>
 </body>

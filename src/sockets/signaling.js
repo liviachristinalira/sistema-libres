@@ -36,6 +36,15 @@ function areCompatible(a, b) {
   );
 }
 
+// Dados do parceiro que podem ser mostrados na chamada (nunca o e-mail)
+function publicInfo(user) {
+  return {
+    nome: user.nome || "Usuário",
+    role: user.role,
+    profile: user.profile,
+  };
+}
+
 function registerSignaling(io) {
   // Só entra quem apresentar um token válido do Firebase e já estiver cadastrado
   io.use(async (socket, next) => {
@@ -132,8 +141,16 @@ function registerSignaling(io) {
       console.log("Pareados:", partner.user.email, "<->", socket.user.email);
 
       // Quem estava esperando inicia a chamada (cria a oferta)
-      partner.emit("matched", { roomId, initiator: true });
-      socket.emit("matched", { roomId, initiator: false });
+      partner.emit("matched", {
+        roomId,
+        initiator: true,
+        partner: publicInfo(socket.user),
+      });
+      socket.emit("matched", {
+        roomId,
+        initiator: false,
+        partner: publicInfo(partner.user),
+      });
     });
 
     socket.on("offer", (offer) => {
