@@ -57,7 +57,29 @@
       <button id="findBtn" disabled>2. Procurar parceiro</button>
       <button id="nextBtn" disabled>Próximo</button>
       <button id="leaveBtn" disabled>Encerrar</button>
+      <button id="reportBtn" disabled>Denunciar</button>
     </p>
+
+    <!-- Painel de denúncia -->
+    <div id="reportPanel" hidden style="border:1px solid #999; padding:8px; margin-bottom:8px;">
+      <p>
+        Motivo:
+        <select id="reportReason">
+          <option value="assedio">Assédio ou ofensas</option>
+          <option value="conteudo_improprio">Conteúdo impróprio</option>
+          <option value="nudez">Nudez ou conteúdo sexual</option>
+          <option value="discurso_odio">Discurso de ódio ou discriminação</option>
+          <option value="outro">Outro</option>
+        </select>
+      </p>
+      <p>
+        <input id="reportDetails" maxlength="500" size="50" placeholder="Detalhes (opcional)">
+      </p>
+      <p>
+        <button id="sendReportBtn">Enviar denúncia e encerrar chamada</button>
+        <button id="cancelReportBtn">Cancelar</button>
+      </p>
+    </div>
 
     <p>Estado: <strong id="stateLabel">Câmera desligada</strong></p>
     <p id="status">Ligue a câmera para começar.</p>
@@ -102,6 +124,9 @@
     const findBtn = $('findBtn');
     const nextBtn = $('nextBtn');
     const leaveBtn = $('leaveBtn');
+    const reportBtn = $('reportBtn');
+    const reportPanel = $('reportPanel');
+    const sendReportBtn = $('sendReportBtn');
     const wantRole = $('wantRole');
     const wantProfile = $('wantProfile');
 
@@ -115,14 +140,14 @@
 
     // ---------- Estados da sala de chamada ----------
 
-    // find/next/leave: quais botões ficam ativos; lock: trava os menus de filtro
+    // find/next/leave/report: quais botões ficam ativos; lock: trava os menus de filtro
     const STATES = {
-      noCamera:   { label: 'Câmera desligada',  find: false, next: false, leave: false, lock: false },
-      idle:       { label: 'Pronto',            find: true,  next: false, leave: false, lock: false },
-      searching:  { label: 'Procurando',        find: false, next: false, leave: true,  lock: true },
-      connecting: { label: 'Conectando',        find: false, next: true,  leave: true,  lock: true },
-      inCall:     { label: 'Em chamada',        find: false, next: true,  leave: true,  lock: true },
-      ended:      { label: 'Chamada encerrada', find: true,  next: false, leave: false, lock: false },
+      noCamera:   { label: 'Câmera desligada',  find: false, next: false, leave: false, report: false, lock: false },
+      idle:       { label: 'Pronto',            find: true,  next: false, leave: false, report: false, lock: false },
+      searching:  { label: 'Procurando',        find: false, next: false, leave: true,  report: false, lock: true },
+      connecting: { label: 'Conectando',        find: false, next: true,  leave: true,  report: true,  lock: true },
+      inCall:     { label: 'Em chamada',        find: false, next: true,  leave: true,  report: true,  lock: true },
+      ended:      { label: 'Chamada encerrada', find: true,  next: false, leave: false, report: false, lock: false },
     };
 
     function setState(name, message) {
@@ -132,8 +157,13 @@
       findBtn.disabled = !s.find;
       nextBtn.disabled = !s.next;
       leaveBtn.disabled = !s.leave;
+      reportBtn.disabled = !s.report;
       wantRole.disabled = s.lock;
       wantProfile.disabled = s.lock;
+      if (!s.report) {
+        reportPanel.hidden = true;
+        sendReportBtn.disabled = false;
+      }
       if (message !== undefined) setStatus(message);
       if (name !== 'connecting' && name !== 'inCall') partnerInfo.textContent = '';
     }
@@ -150,7 +180,7 @@
         return;
       }
       const me = await res.json();
-      $('userInfo').textContent = `Logada como ${me.nome || me.email} (${me.role}, ${me.profile})`;
+      $('userInfo').textContent = `Você entrou como ${me.nome || me.email} (${me.role}, ${me.profile})`;
 
       socket.auth = { token };
       socket.connect();
@@ -321,6 +351,37 @@
       setState('ended', wasSearching ? 'Busca cancelada.' : 'Chamada encerrada.');
     });
 
+    // ---------- Denúncia ----------
+
+    reportBtn.addEventListener('click', () => {
+      reportPanel.hidden = !reportPanel.hidden;
+    });
+
+    $('cancelReportBtn').addEventListener('click', () => {
+      reportPanel.hidden = true;
+    });
+
+    sendReportBtn.addEventListener('click', () => {
+      sendReportBtn.disabled = true; // evita enviar duas vezes
+      socket.emit('report', {
+        reason: $('reportReason').value,
+        details: $('reportDetails').value,
+      });
+    });
+
+    socket.on('report-sent', () => {
+      closeConnection();
+      $('reportDetails').value = '';
+      setState('ended', 'Denúncia enviada e chamada encerrada. Agradecemos por ajudar a manter o Libres seguro.');
+    });
+
+    socket.on('report-error', (message) => {
+      sendReportBtn.disabled = false;
+      setStatus(message);
+    });
+
+    // ---------- Eventos do servidor ----------
+
     socket.on('waiting', () => setStatus('Aguardando alguém com o perfil procurado...'));
 
     socket.on('no-match', () => {
@@ -333,6 +394,23 @@
 
     socket.on('profile-incomplete', () => {
       setState('idle', 'Seu perfil está sem papel ou perfil auditivo. Complete o cadastro.');
+    });
+
+    socket.on('blocked', ({ until }) => {
+      const quando = new Date(until).toLocaleString('pt-BR');
+      setState('idle', `Sua conta está temporariamente impedida de procurar parceiros até ${quando}, por denúncias de outros usuários.`);
+    });
+
+    socket.on('under-review', () => {
+      setState('idle', 'Sua conta está em análise por denúncias recorrentes. Você não pode procurar parceiros até a conclusão da análise.');
+    });
+
+    socket.on('banned', () => {
+      setState('idle', 'Sua conta foi banida por violar as regras do Libres.');
+    });
+
+    socket.on('server-error', () => {
+      setState('idle', 'Ocorreu um erro no servidor. Tente novamente em instantes.');
     });
 
     socket.on('matched', async ({ initiator, partner }) => {

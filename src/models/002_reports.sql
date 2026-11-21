@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS reports (
+  id           SERIAL PRIMARY KEY,
+  reporter_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reported_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason       VARCHAR(30) NOT NULL,
+  details      VARCHAR(500),
+  created_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ;
