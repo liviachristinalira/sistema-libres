@@ -28,8 +28,17 @@
         <option value="ouvinte">ouvinte</option>
         <option value="surdo">surdo</option>
       </select>
-      <button id="signupBtn">Cadastrar</button>
     </p>
+    <p>
+      <label>
+        <input id="acceptTerms" type="checkbox">
+        Tenho 16 anos ou mais e li e aceito os
+        <a href="/termos.html" target="_blank" rel="noopener">termos de uso e privacidade</a>.
+      </label>
+    </p>
+    <p><button id="signupBtn">Cadastrar</button></p>
+    <p id="authStatus"></p>
+    <p><a href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a></p>
     <p id="authStatus"></p>
   </section>
 
@@ -280,6 +289,10 @@
       const nome = $('nome').value.trim();
       if (!nome) {
         setAuthStatus('Informe seu nome para se cadastrar.');
+        return;
+      }
+      if (!$('acceptTerms').checked) {
+        setAuthStatus('Para se cadastrar, confirme que você tem 16 anos ou mais e aceita os termos.');
         return;
       }
 
