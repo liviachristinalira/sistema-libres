@@ -1,9 +1,35 @@
 const pool = require("../config/db");
 
+const ROLES = ["professor", "aluno"];
+const PROFILES = ["ouvinte", "surdo"];
+
+// Confere os campos enviados no corpo. Campos ausentes são aceitos;
+// campos presentes precisam ser válidos. Devolve a mensagem de erro ou null.
+function validateProfileData({ nome, role, profile }) {
+  if (
+    nome !== undefined &&
+    (typeof nome !== "string" || nome.trim() === "" || nome.length > 100)
+  ) {
+    return "Nome inválido";
+  }
+  if (role !== undefined && !ROLES.includes(role)) return "Papel inválido";
+  if (profile !== undefined && !PROFILES.includes(profile)) {
+    return "Perfil inválido";
+  }
+  return null;
+}
+
 // Cria o usuário no Postgres se ainda não existir, vinculado ao firebase_uid
 async function syncUser(req, res) {
   const { uid, email } = req.firebaseUser;
-  const { nome, role, profile } = req.body;
+  const body = req.body || {};
+  const { role, profile } = body;
+
+  const validationError = validateProfileData(body);
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
+  }
+  const nome = typeof body.nome === "string" ? body.nome.trim() : body.nome;
 
   try {
     const existing = await pool.query(
@@ -28,7 +54,8 @@ async function syncUser(req, res) {
   }
 }
 
-// Busca um usuário pelo id
+// Busca um usuário pelo id.
+// O próprio usuário recebe o perfil completo; outras pessoas só recebem os dados públicos.
 async function getUser(req, res) {
   const { id } = req.params;
 
@@ -39,7 +66,18 @@ async function getUser(req, res) {
       return res.status(404).json({ error: "Usuário não encontrado" });
     }
 
-    res.json(result.rows[0]);
+    const user = result.rows[0];
+
+    if (user.firebase_uid === req.firebaseUser.uid) {
+      return res.json(user);
+    }
+
+    res.json({
+      id: user.id,
+      nome: user.nome,
+      role: user.role,
+      profile: user.profile,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Erro ao buscar usuário" });
@@ -49,7 +87,14 @@ async function getUser(req, res) {
 // Atualiza nome, role ou profile de um usuário
 async function updateUser(req, res) {
   const { id } = req.params;
-  const { nome, role, profile } = req.body;
+  const body = req.body || {};
+  const { role, profile } = body;
+
+  const validationError = validateProfileData(body);
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
+  }
+  const nome = typeof body.nome === "string" ? body.nome.trim() : body.nome;
 
   try {
     const existing = await pool.query("SELECT * FROM users WHERE id = $1", [
@@ -116,18 +161,18 @@ async function deleteUser(req, res) {
 async function getMe(req, res) {
   try {
     const result = await pool.query(
-      'SELECT * FROM users WHERE firebase_uid = $1',
-      [req.firebaseUser.uid]
+      "SELECT * FROM users WHERE firebase_uid = $1",
+      [req.firebaseUser.uid],
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Usuário não encontrado' });
+      return res.status(404).json({ error: "Usuário não encontrado" });
     }
 
     res.json(result.rows[0]);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Erro ao buscar usuário' });
+    res.status(500).json({ error: "Erro ao buscar usuário" });
   }
 }
 

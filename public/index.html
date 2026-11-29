@@ -2,700 +2,216 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Libres - Teste</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Libres</title>
+  <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <h1>Libres</h1>
+  <header class="app-header">
+    <h1 class="logo">Libres</h1>
+    <p class="tagline">Pratique Libras em chamadas de vídeo com surdos e ouvintes</p>
+  </header>
 
-  <!-- Cadastro e login -->
-  <section id="authSection">
-    <h2>Entrar</h2>
-    <p>
-      <input id="email" type="email" placeholder="E-mail">
-      <input id="password" type="password" placeholder="Senha (mínimo 6 caracteres)">
-      <button id="loginBtn">Entrar</button>
-      <button id="resetBtn" type="button">Esqueci minha senha</button>
-    </p>
-    <h2>Novo cadastro</h2>
-    <p>Preencha e-mail e senha acima e complete os dados abaixo.</p>
-    <p>
-      <input id="nome" placeholder="Nome" maxlength="100">
-      <select id="myRole">
-        <option value="aluno">aluno</option>
-        <option value="professor">professor</option>
-      </select>
-      <select id="myProfile">
-        <option value="ouvinte">ouvinte</option>
-        <option value="surdo">surdo</option>
-      </select>
-    </p>
-    <p>
-      <label>
-        <input id="acceptTerms" type="checkbox">
-        Tenho 16 anos ou mais e li e aceito os
-        <a href="/termos.html" target="_blank" rel="noopener">termos de uso e privacidade</a>.
-      </label>
-    </p>
-    <p><button id="signupBtn">Cadastrar</button></p>
-    <p id="authStatus"></p>
-    <p><a href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a></p>
-  </section>
-
-  <!-- Sala de chamada -->
-  <section id="callSection" hidden>
-    <p id="userInfo"></p>
-    <button id="logoutBtn">Sair</button>
-    <button id="profileBtn">Meu perfil</button>
-
-    <!-- Painel de perfil -->
-    <div id="profilePanel" hidden style="border:1px solid #999; padding:8px; margin:8px 0;">
-      <h3>Meu perfil</h3>
-      <p>E-mail: <strong id="profileEmail"></strong></p>
-      <p>
-        Nome:
-        <input id="editNome" maxlength="100">
+  <main>
+    <!-- Tela: entrar -->
+    <section id="loginScreen" class="screen card" data-screen="login">
+      <h2>Entrar</h2>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" autocomplete="current-password">
+        </div>
+        <p id="loginMessage" class="alert" role="alert" hidden></p>
+        <button id="loginBtn" type="submit" class="btn btn-primary btn-block">Entrar</button>
+        <button id="resetBtn" type="button" class="btn btn-link">Esqueci minha senha</button>
+      </form>
+      <p class="screen-switch">
+        Ainda não tem conta?
+        <button id="goSignup" type="button" class="btn btn-link">Criar conta</button>
       </p>
-      <p>
-        Papel:
-        <select id="editRole">
-          <option value="aluno">aluno</option>
-          <option value="professor">professor</option>
-        </select>
-        Perfil:
-        <select id="editProfile">
-          <option value="ouvinte">ouvinte</option>
-          <option value="surdo">surdo</option>
-        </select>
-      </p>
-      <p>
-        <button id="saveProfileBtn">Salvar</button>
-        <button id="cancelProfileBtn">Fechar</button>
-      </p>
-      <p id="profileStatus"></p>
-    </div>
-    <hr>
+    </section>
 
-    <p>
-      Procuro:
-      <select id="wantRole">
-        <option value="qualquer">qualquer papel</option>
-        <option value="professor">professor</option>
-        <option value="aluno">aluno</option>
-      </select>
-      <select id="wantProfile">
-        <option value="qualquer">qualquer perfil</option>
-        <option value="ouvinte">ouvinte</option>
-        <option value="surdo">surdo</option>
-      </select>
-    </p>
+    <!-- Tela: criar conta -->
+    <section id="signupScreen" class="screen card" data-screen="signup" hidden>
+      <h2>Criar conta</h2>
+      <form id="signupForm" novalidate>
+        <div class="field">
+          <label for="signupNome">Nome</label>
+          <input id="signupNome" type="text" maxlength="100" autocomplete="name">
+          <p class="hint">É o nome que a outra pessoa vê na chamada.</p>
+        </div>
+        <div class="field">
+          <label for="signupEmail">E-mail</label>
+          <input id="signupEmail" type="email" autocomplete="email">
+          <p class="hint">Seu e-mail não é mostrado para outras pessoas.</p>
+        </div>
+        <div class="field">
+          <label for="signupPassword">Senha</label>
+          <input id="signupPassword" type="password" autocomplete="new-password">
+          <p class="hint">Mínimo de 6 caracteres.</p>
+        </div>
 
-    <p>
-      <button id="startBtn">1. Ligar câmera</button>
-      <button id="findBtn" disabled>2. Procurar parceiro</button>
-      <button id="nextBtn" disabled>Próximo</button>
-      <button id="leaveBtn" disabled>Encerrar</button>
-      <button id="reportBtn" disabled>Denunciar</button>
-    </p>
+        <fieldset class="field choice">
+          <legend>Na plataforma, eu sou</legend>
+          <label class="choice-option">
+            <input type="radio" name="signupRole" value="aluno" checked> Aluno
+          </label>
+          <label class="choice-option">
+            <input type="radio" name="signupRole" value="professor"> Professor
+          </label>
+        </fieldset>
 
-    <!-- Painel de denúncia -->
-    <div id="reportPanel" hidden style="border:1px solid #999; padding:8px; margin-bottom:8px;">
-      <p>
-        Motivo:
-        <select id="reportReason">
-          <option value="assedio">Assédio ou ofensas</option>
-          <option value="conteudo_improprio">Conteúdo impróprio</option>
-          <option value="nudez">Nudez ou conteúdo sexual</option>
-          <option value="discurso_odio">Discurso de ódio ou discriminação</option>
-          <option value="outro">Outro</option>
-        </select>
+        <fieldset class="field choice">
+          <legend>Sobre audição, eu sou</legend>
+          <label class="choice-option">
+            <input type="radio" name="signupProfile" value="ouvinte" checked> Ouvinte
+          </label>
+          <label class="choice-option">
+            <input type="radio" name="signupProfile" value="surdo"> Surdo
+          </label>
+        </fieldset>
+
+        <label class="checkbox">
+          <input id="acceptTerms" type="checkbox">
+          <span>
+            Tenho 16 anos ou mais e li e aceito os
+            <a href="/termos.html" target="_blank" rel="noopener">termos de uso e privacidade</a>.
+          </span>
+        </label>
+
+        <p id="signupMessage" class="alert" role="alert" hidden></p>
+        <button id="signupBtn" type="submit" class="btn btn-primary btn-block">Criar conta</button>
+      </form>
+      <p class="screen-switch">
+        Já tem conta?
+        <button id="goLogin" type="button" class="btn btn-link">Entrar</button>
       </p>
-      <p>
-        <input id="reportDetails" maxlength="500" size="50" placeholder="Detalhes (opcional)">
-      </p>
-      <p id="reportStatus"></p>
-      <p>
-        <button id="sendReportBtn">Enviar denúncia e encerrar chamada</button>
-        <button id="cancelReportBtn">Cancelar</button>
-      </p>
-    </div>
+    </section>
 
-    <p>Estado: <strong id="stateLabel">Câmera desligada</strong></p>
-    <p id="status">Ligue a câmera para começar.</p>
-    <p id="partnerInfo"></p>
-
-    <div style="display:flex; gap:16px;">
-      <div>
-        <p>Vídeo local</p>
-        <video id="localVideo" autoplay playsinline muted width="320"></video>
+    <!-- Tela: sala de chamada -->
+    <section id="callScreen" class="screen" data-screen="call" hidden>
+      <div class="topbar card">
+        <p id="userInfo" class="user-info"></p>
+        <div class="actions">
+          <button id="profileBtn" type="button" class="btn">Meu perfil</button>
+          <button id="logoutBtn" type="button" class="btn">Sair</button>
+        </div>
       </div>
-      <div>
-        <p>Vídeo remoto</p>
-        <video id="remoteVideo" autoplay playsinline width="320"></video>
+
+      <!-- Painel de perfil -->
+      <div id="profilePanel" class="panel card" hidden>
+        <h3>Meu perfil</h3>
+        <p>E-mail: <strong id="profileEmail"></strong></p>
+        <div class="field">
+          <label for="editNome">Nome</label>
+          <input id="editNome" type="text" maxlength="100">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="editRole">Papel</label>
+            <select id="editRole">
+              <option value="aluno">aluno</option>
+              <option value="professor">professor</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editProfile">Perfil</label>
+            <select id="editProfile">
+              <option value="ouvinte">ouvinte</option>
+              <option value="surdo">surdo</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="saveProfileBtn" type="button" class="btn btn-primary">Salvar</button>
+          <button id="cancelProfileBtn" type="button" class="btn">Fechar</button>
+        </div>
+        <p id="profileStatus" class="alert" role="status" hidden></p>
       </div>
-    </div>
-  </section>
+
+      <!-- Filtros e controles -->
+      <div class="card">
+        <h3>Com quem você quer conversar?</h3>
+        <div class="row">
+          <div class="field">
+            <label for="wantRole">Papel</label>
+            <select id="wantRole">
+              <option value="qualquer">qualquer papel</option>
+              <option value="professor">professor</option>
+              <option value="aluno">aluno</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wantProfile">Perfil</label>
+            <select id="wantProfile">
+              <option value="qualquer">qualquer perfil</option>
+              <option value="ouvinte">ouvinte</option>
+              <option value="surdo">surdo</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="startBtn" type="button" class="btn btn-primary">1. Ligar câmera</button>
+          <button id="findBtn" type="button" class="btn btn-primary" disabled>2. Procurar parceiro</button>
+          <button id="nextBtn" type="button" class="btn" disabled>Próximo</button>
+          <button id="leaveBtn" type="button" class="btn" disabled>Encerrar</button>
+          <button id="reportBtn" type="button" class="btn btn-danger" disabled>Denunciar</button>
+        </div>
+      </div>
+
+      <!-- Painel de denúncia -->
+      <div id="reportPanel" class="panel card" hidden>
+        <h3>Denunciar</h3>
+        <div class="field">
+          <label for="reportReason">Motivo</label>
+          <select id="reportReason">
+            <option value="assedio">Assédio ou ofensas</option>
+            <option value="conteudo_improprio">Conteúdo impróprio</option>
+            <option value="nudez">Nudez ou conteúdo sexual</option>
+            <option value="discurso_odio">Discurso de ódio ou discriminação</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="reportDetails">Detalhes</label>
+          <input id="reportDetails" type="text" maxlength="500" placeholder="Detalhes (opcional)">
+        </div>
+        <p id="reportStatus" class="alert" role="alert" hidden></p>
+        <div class="actions">
+          <button id="sendReportBtn" type="button" class="btn btn-danger">Enviar denúncia e encerrar chamada</button>
+          <button id="cancelReportBtn" type="button" class="btn">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- Estado da chamada -->
+      <div class="card">
+        <p>Estado: <strong id="stateLabel">Câmera desligada</strong></p>
+        <p id="status" class="status">Ligue a câmera para começar.</p>
+        <p id="partnerInfo" class="partner-info"></p>
+      </div>
+
+      <div class="videos">
+        <figure class="video-box">
+          <figcaption>Você</figcaption>
+          <video id="localVideo" autoplay playsinline muted></video>
+        </figure>
+        <figure class="video-box">
+          <figcaption>Parceiro</figcaption>
+          <video id="remoteVideo" autoplay playsinline></video>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <a href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a>
+  </footer>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-    import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      sendPasswordResetEmail,
-      signOut,
-      setPersistence,
-      browserSessionPersistence,
-    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-    import { firebaseConfig } from './firebase-config.js';
-
-    const firebaseAuth = getAuth(initializeApp(firebaseConfig));
-    // Cada aba guarda a própria sessão. Sem isso, entrar com outra conta em uma segunda aba
-    // do mesmo navegador troca o usuário da primeira aba também.
-    const persistenceReady = setPersistence(firebaseAuth, browserSessionPersistence).catch(() => {});
-    const socket = io({ autoConnect: false });
-
-    const $ = (id) => document.getElementById(id);
-    const authSection = $('authSection');
-    const callSection = $('callSection');
-    const authStatus = $('authStatus');
-    const statusEl = $('status');
-    const stateLabel = $('stateLabel');
-    const partnerInfo = $('partnerInfo');
-    const localVideo = $('localVideo');
-    const remoteVideo = $('remoteVideo');
-    const startBtn = $('startBtn');
-    const findBtn = $('findBtn');
-    const nextBtn = $('nextBtn');
-    const leaveBtn = $('leaveBtn');
-    const reportBtn = $('reportBtn');
-    const reportPanel = $('reportPanel');
-    const sendReportBtn = $('sendReportBtn');
-    const wantRole = $('wantRole');
-    const wantProfile = $('wantProfile');
-    const profileBtn = $('profileBtn');
-    const profilePanel = $('profilePanel');
-    const saveProfileBtn = $('saveProfileBtn');
-    const profileStatus = $('profileStatus');
-    const logoutBtn = $('logoutBtn');
-    const reportStatus = $('reportStatus');
-    const reportReason = $('reportReason');
-    const reportDetails = $('reportDetails');
-    const MIN_OTHER_DETAILS = 5; // mínimo de caracteres nos detalhes quando o motivo é "Outro"
-
-    let localStream = null;
-    let pc = null;
-    let pendingCandidates = [];
-    let state = 'noCamera';
-    let me = null; // dados do usuário logado
-
-    const setAuthStatus = (text) => (authStatus.textContent = text);
-    const setStatus = (text) => (statusEl.textContent = text);
-
-    // ---------- Mensagens de erro amigáveis ----------
-
-    // Cria um erro cuja mensagem já está pronta para ser mostrada à pessoa
-    function friendlyError(message) {
-      const e = new Error(message);
-      e.friendly = message;
-      return e;
-    }
-
-    // Traduz os códigos de erro do Firebase para frases claras
-    function friendlyAuthError(err) {
-      switch (err.code) {
-        case 'auth/invalid-email':
-          return 'O e-mail informado não é válido.';
-        case 'auth/missing-password':
-          return 'Digite sua senha.';
-        case 'auth/weak-password':
-          return 'A senha precisa ter pelo menos 6 caracteres.';
-        case 'auth/email-already-in-use':
-          return 'Este e-mail já tem cadastro. Use “Entrar” ou “Esqueci minha senha”.';
-        case 'auth/invalid-credential':
-        case 'auth/wrong-password':
-        case 'auth/user-not-found':
-          return 'E-mail ou senha incorretos.';
-        case 'auth/too-many-requests':
-          return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
-        case 'auth/network-request-failed':
-          return 'Sem conexão com a internet. Confira sua rede e tente de novo.';
-        case 'auth/user-disabled':
-          return 'Esta conta foi desativada.';
-        default:
-          return 'Algo deu errado. Tente novamente em instantes.';
-      }
-    }
-
-    // ---------- Estados da sala de chamada ----------
-
-    // find/next/leave/report: quais botões ficam ativos; lock: trava os menus de filtro;
-    // edit: permite abrir e editar o perfil
-    const STATES = {
-      noCamera:   { label: 'Câmera desligada',  find: false, next: false, leave: false, report: false, lock: false, edit: true },
-      idle:       { label: 'Pronto',            find: true,  next: false, leave: false, report: false, lock: false, edit: true },
-      searching:  { label: 'Procurando',        find: false, next: false, leave: true,  report: false, lock: true,  edit: false },
-      connecting: { label: 'Conectando',        find: false, next: true,  leave: true,  report: true,  lock: true,  edit: false },
-      inCall:     { label: 'Em chamada',        find: false, next: true,  leave: true,  report: true,  lock: true,  edit: false },
-      ended:      { label: 'Chamada encerrada', find: true,  next: false, leave: false, report: false, lock: false, edit: true },
-    };
-
-    function setState(name, message) {
-      const s = STATES[name];
-      state = name;
-      stateLabel.textContent = s.label;
-      findBtn.disabled = !s.find;
-      nextBtn.disabled = !s.next;
-      leaveBtn.disabled = !s.leave;
-      reportBtn.disabled = !s.report;
-      wantRole.disabled = s.lock;
-      wantProfile.disabled = s.lock;
-      profileBtn.disabled = !s.edit;
-      if (!s.edit) profilePanel.hidden = true;
-      if (!s.report) {
-        reportPanel.hidden = true;
-        sendReportBtn.disabled = false;
-      }
-      if (message !== undefined) setStatus(message);
-      if (name !== 'connecting' && name !== 'inCall') partnerInfo.textContent = '';
-      applyReportLock();
-    }
-
-    // ---------- Cadastro e login ----------
-
-    function showUserInfo() {
-      $('userInfo').textContent = `Você entrou como ${me.nome || me.email} (${me.role}, ${me.profile})`;
-    }
-
-    async function enterApp(user) {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/users/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        setAuthStatus(
-          res.status === 429
-            ? 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
-            : 'Seu cadastro não foi encontrado no servidor.'
-        );
-        return;
-      }
-      me = await res.json();
-      showUserInfo();
-
-      socket.auth = { token };
-      socket.connect();
-
-      authSection.hidden = true;
-      callSection.hidden = false;
-      setAuthStatus('');
-    }
-
-    $('signupBtn').addEventListener('click', async () => {
-      const nome = $('nome').value.trim();
-      if (!nome) {
-        setAuthStatus('Informe seu nome para se cadastrar.');
-        return;
-      }
-      if (!$('acceptTerms').checked) {
-        setAuthStatus('Para se cadastrar, confirme que você tem 16 anos ou mais e aceita os termos.');
-        return;
-      }
-
-      try {
-        await persistenceReady; // garante que a persistência da sessão está pronta antes de criar o usuário
-        let cred;
-        try {
-          cred = await createUserWithEmailAndPassword(
-            firebaseAuth, $('email').value, $('password').value
-          );
-        } catch (err) {
-          // Conta já existe no Firebase (ex.: cadastro anterior que não salvou o perfil):
-          // entra com a mesma senha e completa o perfil no servidor
-          if (err.code !== 'auth/email-already-in-use') throw err;
-          try {
-            await persistenceReady;
-            cred = await signInWithEmailAndPassword(
-              firebaseAuth, $('email').value, $('password').value
-            );
-          } catch (err2) {
-            if (err2.code === 'auth/invalid-credential' || err2.code === 'auth/wrong-password') {
-              throw friendlyError('Este e-mail já tem cadastro, mas a senha não confere. Use “Entrar” ou “Esqueci minha senha”.');
-            }
-            throw err2;
-          }
-        }
-
-        const token = await cred.user.getIdToken();
-        const res = await fetch('/api/users/sync', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            nome,
-            role: $('myRole').value,
-            profile: $('myProfile').value,
-          }),
-        });
-        if (!res.ok) throw friendlyError('Não foi possível salvar seu perfil. Tente novamente.');
-        await enterApp(cred.user);
-      } catch (err) {
-        setAuthStatus(err.friendly || friendlyAuthError(err));
-      }
-    });
-
-    $('loginBtn').addEventListener('click', async () => {
-      try {
-        const cred = await signInWithEmailAndPassword(
-          firebaseAuth, $('email').value, $('password').value
-        );
-        await enterApp(cred.user);
-      } catch (err) {
-        setAuthStatus(friendlyAuthError(err));
-      }
-    });
-
-    // Recuperação de senha: o Firebase envia o e-mail com o link para criar uma nova senha
-    $('resetBtn').addEventListener('click', async () => {
-      const email = $('email').value.trim();
-      if (!email) {
-        setAuthStatus('Digite seu e-mail no campo acima e clique em “Esqueci minha senha”.');
-        return;
-      }
-
-      // Mesma mensagem exista o e-mail ou não, para não revelar quem tem cadastro
-      const neutral = 'Se este e-mail tiver cadastro, enviamos um link para criar uma nova senha. Confira também a caixa de spam.';
-      try {
-        await sendPasswordResetEmail(firebaseAuth, email);
-        setAuthStatus(neutral);
-      } catch (err) {
-        if (err.code === 'auth/user-not-found') setAuthStatus(neutral);
-        else setAuthStatus(friendlyAuthError(err));
-      }
-    });
-
-    $('logoutBtn').addEventListener('click', async () => {
-      socket.disconnect();
-      closeConnection();
-      if (localStream) {
-        localStream.getTracks().forEach((t) => t.stop()); // libera a câmera
-        localStream = null;
-        localVideo.srcObject = null;
-      }
-      await signOut(firebaseAuth);
-      me = null;
-      profilePanel.hidden = true;
-      startBtn.disabled = false;
-      setState('noCamera', 'Ligue a câmera para começar.');
-      callSection.hidden = true;
-      authSection.hidden = false;
-    });
-
-    socket.on('connect_error', () => {
-      callSection.hidden = true;
-      authSection.hidden = false;
-      setAuthStatus('Não foi possível conectar ao servidor. Entre novamente.');
-    });
-
-    socket.on('disconnect', (reason) => {
-      if (reason === 'io client disconnect') return; // saída voluntária
-      closeConnection();
-      if (localStream) setState('ended', 'Você foi desconectado do servidor. Recarregue a página para tentar de novo.');
-    });
-
-    // ---------- Perfil ----------
-
-    profileBtn.addEventListener('click', () => {
-      profilePanel.hidden = !profilePanel.hidden;
-      if (profilePanel.hidden) return;
-      $('profileEmail').textContent = me.email;
-      $('editNome').value = me.nome || '';
-      $('editRole').value = me.role;
-      $('editProfile').value = me.profile;
-      profileStatus.textContent = '';
-    });
-
-    $('cancelProfileBtn').addEventListener('click', () => {
-      profilePanel.hidden = true;
-    });
-
-    saveProfileBtn.addEventListener('click', async () => {
-      const nome = $('editNome').value.trim();
-      if (!nome) {
-        profileStatus.textContent = 'Informe seu nome.';
-        return;
-      }
-
-      saveProfileBtn.disabled = true;
-      profileStatus.textContent = 'Salvando...';
-      try {
-        const current = firebaseAuth.currentUser;
-        if (!current || current.uid !== me.firebase_uid) {
-          profileStatus.textContent = 'Sua sessão mudou em outra aba. Recarregue a página e entre de novo.';
-          return;
-        }
-        const token = await current.getIdToken();
-        const res = await fetch(`/api/users/${me.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            nome,
-            role: $('editRole').value,
-            profile: $('editProfile').value,
-          }),
-        });
-        if (!res.ok) {
-          const messages = {
-            400: 'Os dados informados não são válidos.',
-            401: 'Sua sessão expirou. Entre novamente.',
-            403: 'Sem permissão para editar este perfil. Recarregue a página e entre de novo.',
-            429: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
-          };
-          profileStatus.textContent = messages[res.status] || 'Não foi possível salvar. Tente novamente.';
-          return;
-        }
-
-        me = await res.json();
-        showUserInfo();
-
-        // Reconecta o socket para o servidor enxergar o perfil atualizado
-        socket.disconnect();
-        socket.auth = { token };
-        socket.connect();
-
-        profileStatus.textContent = 'Perfil atualizado.';
-      } catch (err) {
-        profileStatus.textContent = 'Não foi possível salvar. Confira sua conexão e tente novamente.';
-      } finally {
-        saveProfileBtn.disabled = false;
-      }
-    });
-
-    // ---------- Chamada ----------
-
-    function closeConnection() {
-      if (pc) {
-        // remove os ouvintes para eventos antigos não mudarem o estado da tela
-        pc.onicecandidate = null;
-        pc.ontrack = null;
-        pc.onconnectionstatechange = null;
-        pc.close();
-        pc = null;
-      }
-      pendingCandidates = [];
-      remoteVideo.srcObject = null;
-    }
-
-    function createPeerConnection() {
-      closeConnection();
-
-      pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-      });
-
-      pc.onicecandidate = (e) => {
-        if (e.candidate) socket.emit('ice-candidate', e.candidate);
-      };
-
-      pc.ontrack = (e) => {
-        remoteVideo.srcObject = e.streams[0];
-      };
-
-      pc.onconnectionstatechange = () => {
-        if (!pc) return;
-        const s = pc.connectionState;
-        if (s === 'connected') {
-          setState('inCall', 'Conectado!');
-        } else if (s === 'disconnected') {
-          setStatus('Conexão instável... aguardando reconexão.');
-        } else if (s === 'failed') {
-          socket.emit('leave');
-          closeConnection();
-          setState('ended', 'A conexão caiu. Clique em “Procurar parceiro” para tentar de novo.');
-        }
-      };
-
-      localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
-    }
-
-    async function flushCandidates() {
-      for (const c of pendingCandidates) await pc.addIceCandidate(c);
-      pendingCandidates = [];
-    }
-
-    function searchPartner() {
-      socket.emit('join-queue', {
-        want: { role: wantRole.value, profile: wantProfile.value },
-      });
-      setState('searching', 'Procurando alguém com o perfil escolhido...');
-    }
-
-    startBtn.addEventListener('click', async () => {
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        localVideo.srcObject = localStream;
-        startBtn.disabled = true;
-        setState('idle', 'Câmera ligada. Escolha o filtro e clique em “Procurar parceiro”.');
-      } catch (err) {
-        alert('Não foi possível acessar a câmera. Verifique a permissão do navegador e se outro programa não está usando a câmera.');
-      }
-    });
-
-    findBtn.addEventListener('click', searchPartner);
-
-    // Próximo: encerra a chamada atual e já procura outra pessoa, com os mesmos filtros
-    nextBtn.addEventListener('click', () => {
-      socket.emit('leave');
-      closeConnection();
-      searchPartner();
-    });
-
-    // Encerrar: sai da chamada (ou cancela a busca) e para
-    leaveBtn.addEventListener('click', () => {
-      const wasSearching = state === 'searching';
-      socket.emit('leave');
-      closeConnection();
-      setState('ended', wasSearching ? 'Busca cancelada.' : 'Chamada encerrada.');
-    });
-
-    // ---------- Denúncia ----------
-
-    // Quando o motivo é "Outro", os detalhes são obrigatórios
-    function updateReportHint() {
-      const isOther = reportReason.value === 'outro';
-      reportDetails.placeholder = isOther
-        ? `Detalhes (obrigatório para “Outro”, mínimo ${MIN_OTHER_DETAILS} caracteres)`
-        : 'Detalhes (opcional)';
-      reportStatus.textContent = '';
-    }
-
-    // Enquanto o painel de denúncia está aberto, não dá para sair da chamada
-    function applyReportLock() {
-      const open = !reportPanel.hidden;
-      if (open) {
-        nextBtn.disabled = true;
-        leaveBtn.disabled = true;
-      }
-      logoutBtn.disabled = open;
-    }
-
-    function openReportPanel() {
-      reportPanel.hidden = false;
-      updateReportHint();
-      applyReportLock();
-    }
-
-    function closeReportPanel() {
-      reportPanel.hidden = true;
-      reportStatus.textContent = '';
-      setState(state); // devolve os botões ao estado normal
-    }
-
-    reportBtn.addEventListener('click', () => {
-      if (reportPanel.hidden) openReportPanel();
-      else closeReportPanel();
-    });
-
-    reportReason.addEventListener('change', updateReportHint);
-    $('cancelReportBtn').addEventListener('click', closeReportPanel);
-
-    sendReportBtn.addEventListener('click', () => {
-      const details = reportDetails.value.trim();
-      if (reportReason.value === 'outro' && details.length < MIN_OTHER_DETAILS) {
-        reportStatus.textContent = `Para o motivo “Outro”, descreva o que aconteceu (mínimo ${MIN_OTHER_DETAILS} caracteres).`;
-        reportDetails.focus();
-        return;
-      }
-      reportStatus.textContent = '';
-      sendReportBtn.disabled = true; // evita enviar duas vezes
-      socket.emit('report', { reason: reportReason.value, details });
-    });
-
-    socket.on('report-sent', () => {
-      closeConnection();
-      reportDetails.value = '';
-      setState('ended', 'Denúncia enviada e chamada encerrada. Agradecemos por ajudar a manter o Libres seguro.');
-    });
-
-    socket.on('report-error', (message) => {
-      sendReportBtn.disabled = false;
-      reportStatus.textContent = message;
-    });
-
-    // ---------- Eventos do servidor ----------
-
-    socket.on('waiting', () => setStatus('Aguardando alguém com o perfil procurado...'));
-
-    socket.on('no-match', () => {
-      setState('idle', 'Não encontramos ninguém com o perfil procurado. Escolha outro filtro e tente novamente.');
-    });
-
-    socket.on('invalid-filters', () => {
-      setState('idle', 'Filtros inválidos. Confira as opções escolhidas.');
-    });
-
-    socket.on('profile-incomplete', () => {
-      setState('idle', 'Seu perfil está sem papel ou perfil auditivo. Complete o cadastro.');
-    });
-
-    socket.on('blocked', ({ until }) => {
-      const quando = new Date(until).toLocaleString('pt-BR');
-      setState('idle', `Sua conta está temporariamente impedida de procurar parceiros até ${quando}, por denúncias de outros usuários.`);
-    });
-
-    socket.on('under-review', () => {
-      setState('idle', 'Sua conta está em análise por denúncias recorrentes. Você não pode procurar parceiros até a conclusão da análise.');
-    });
-
-    socket.on('banned', () => {
-      setState('idle', 'Sua conta foi banida por violar as regras do Libres.');
-    });
-
-    socket.on('server-error', () => {
-      setState('idle', 'Ocorreu um erro no servidor. Tente novamente em instantes.');
-    });
-
-    socket.on('matched', async ({ initiator, partner }) => {
-      setState('connecting', 'Parceiro encontrado! Conectando...');
-      partnerInfo.textContent = `Parceiro: ${partner.nome} (${partner.role}, ${partner.profile})`;
-      if (initiator) {
-        createPeerConnection();
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        socket.emit('offer', offer);
-      }
-    });
-
-    socket.on('offer', async (offer) => {
-      createPeerConnection();
-      await pc.setRemoteDescription(offer);
-      await flushCandidates();
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      socket.emit('answer', answer);
-    });
-
-    socket.on('answer', async (answer) => {
-      if (!pc) return;
-      await pc.setRemoteDescription(answer);
-      await flushCandidates();
-    });
-
-    socket.on('ice-candidate', async (candidate) => {
-      if (!pc) return; // chamada já encerrada: ignora candidatos atrasados
-      if (pc.remoteDescription) await pc.addIceCandidate(candidate);
-      else pendingCandidates.push(candidate);
-    });
-
-    socket.on('partner-left', () => {
-      closeConnection();
-      setState('ended', 'O outro usuário saiu da chamada.');
-    });
-  </script>
+  <script type="module" src="/javascript/app.js"></script>
 </body>
 </html>

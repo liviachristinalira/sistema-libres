@@ -1,0 +1,154 @@
+/* ========== Variáveis: para mudar a cara do sistema, comece por aqui ========== */
+:root {
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-muted: #6b7280;
+  --color-border: #d1d5db;
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-error-bg: #fee2e2;
+  --color-error-text: #991b1b;
+  --color-success-bg: #dcfce7;
+  --color-success-text: #166534;
+  --color-info-bg: #e0f2fe;
+  --color-info-text: #075985;
+
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 12px;
+  --space: 16px;
+  --max-width: 960px;
+}
+
+/* ========== Base ========== */
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  line-height: 1.5;
+}
+
+main, .app-header, .app-footer {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space);
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--space); }
+
+a { color: var(--color-primary); }
+
+/* ========== Cabeçalho e rodapé ========== */
+.app-header { padding-top: 24px; padding-bottom: var(--space); text-align: center; }
+.logo { margin: 0; color: var(--color-primary); }
+.tagline { margin: 4px 0 0; color: var(--color-muted); }
+.app-footer { padding-top: 24px; padding-bottom: 24px; text-align: center; font-size: 0.9rem; }
+
+/* ========== Cartões e telas ========== */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space);
+  margin-bottom: var(--space);
+}
+
+#loginScreen, #signupScreen { max-width: 440px; margin-left: auto; margin-right: auto; }
+
+.screen-switch { margin: var(--space) 0 0; text-align: center; color: var(--color-muted); }
+
+/* ========== Formulários ========== */
+.field { margin-bottom: var(--space); min-width: 0; border: 0; padding: 0; }
+
+.field label, .field legend { display: block; margin-bottom: 4px; font-weight: 600; padding: 0; }
+
+input[type="text"], input[type="email"], input[type="password"], select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+  color: var(--color-text);
+}
+
+.hint { margin: 4px 0 0; font-size: 0.85rem; color: var(--color-muted); }
+
+.choice { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.choice legend { width: 100%; }
+.choice-option { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
+
+.checkbox { display: flex; align-items: flex-start; gap: 8px; margin-bottom: var(--space); }
+.checkbox input { margin-top: 4px; }
+
+.row { display: flex; flex-wrap: wrap; gap: var(--space); }
+.row .field { flex: 1 1 180px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ========== Botões ========== */
+.btn {
+  padding: 10px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: #f3f4f6; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--color-primary-dark); }
+
+.btn-danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--color-danger-dark); }
+
+.btn-block { display: block; width: 100%; }
+
+.btn-link {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+.btn-link:hover:not(:disabled) { background: none; }
+#resetBtn { margin-top: 8px; }
+
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+
+/* ========== Avisos ========== */
+.alert { padding: 10px 12px; border-radius: 8px; margin: 0 0 var(--space); }
+.alert-error { background: var(--color-error-bg); color: var(--color-error-text); }
+.alert-success { background: var(--color-success-bg); color: var(--color-success-text); }
+.alert-info { background: var(--color-info-bg); color: var(--color-info-text); }
+
+/* ========== Sala de chamada ========== */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.user-info { margin: 0; font-weight: 600; }
+
+.status { margin: 4px 0; }
+.partner-info { margin: 4px 0 0; font-weight: 600; }
+
+.videos { display: grid; grid-template-columns: 1fr; gap: var(--space); }
+@media (min-width: 700px) { .videos { grid-template-columns: 1fr 1fr; } }
+
+.video-box { margin: 0; }
+.video-box figcaption { margin-bottom: 4px; font-weight: 600; }
+.video-box video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #111827;
+  border-radius: var(--radius);
+}
