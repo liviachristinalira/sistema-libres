@@ -39,7 +39,6 @@
     <p><button id="signupBtn">Cadastrar</button></p>
     <p id="authStatus"></p>
     <p><a href="/termos.html" target="_blank" rel="noopener">Termos de uso e privacidade</a></p>
-    <p id="authStatus"></p>
   </section>
 
   <!-- Sala de chamada -->
@@ -113,6 +112,7 @@
       <p>
         <input id="reportDetails" maxlength="500" size="50" placeholder="Detalhes (opcional)">
       </p>
+      <p id="reportStatus"></p>
       <p>
         <button id="sendReportBtn">Enviar denúncia e encerrar chamada</button>
         <button id="cancelReportBtn">Cancelar</button>
@@ -177,6 +177,11 @@
     const profilePanel = $('profilePanel');
     const saveProfileBtn = $('saveProfileBtn');
     const profileStatus = $('profileStatus');
+    const logoutBtn = $('logoutBtn');
+    const reportStatus = $('reportStatus');
+    const reportReason = $('reportReason');
+    const reportDetails = $('reportDetails');
+    const MIN_OTHER_DETAILS = 5; // mínimo de caracteres nos detalhes quando o motivo é "Outro"
 
     let localStream = null;
     let pc = null;
@@ -253,6 +258,7 @@
       }
       if (message !== undefined) setStatus(message);
       if (name !== 'connecting' && name !== 'inCall') partnerInfo.textContent = '';
+      applyReportLock();
     }
 
     // ---------- Cadastro e login ----------
@@ -559,31 +565,66 @@
 
     // ---------- Denúncia ----------
 
+    // Quando o motivo é "Outro", os detalhes são obrigatórios
+    function updateReportHint() {
+      const isOther = reportReason.value === 'outro';
+      reportDetails.placeholder = isOther
+        ? `Detalhes (obrigatório para “Outro”, mínimo ${MIN_OTHER_DETAILS} caracteres)`
+        : 'Detalhes (opcional)';
+      reportStatus.textContent = '';
+    }
+
+    // Enquanto o painel de denúncia está aberto, não dá para sair da chamada
+    function applyReportLock() {
+      const open = !reportPanel.hidden;
+      if (open) {
+        nextBtn.disabled = true;
+        leaveBtn.disabled = true;
+      }
+      logoutBtn.disabled = open;
+    }
+
+    function openReportPanel() {
+      reportPanel.hidden = false;
+      updateReportHint();
+      applyReportLock();
+    }
+
+    function closeReportPanel() {
+      reportPanel.hidden = true;
+      reportStatus.textContent = '';
+      setState(state); // devolve os botões ao estado normal
+    }
+
     reportBtn.addEventListener('click', () => {
-      reportPanel.hidden = !reportPanel.hidden;
+      if (reportPanel.hidden) openReportPanel();
+      else closeReportPanel();
     });
 
-    $('cancelReportBtn').addEventListener('click', () => {
-      reportPanel.hidden = true;
-    });
+    reportReason.addEventListener('change', updateReportHint);
+    $('cancelReportBtn').addEventListener('click', closeReportPanel);
 
     sendReportBtn.addEventListener('click', () => {
+      const details = reportDetails.value.trim();
+      if (reportReason.value === 'outro' && details.length < MIN_OTHER_DETAILS) {
+        reportStatus.textContent = `Para o motivo “Outro”, descreva o que aconteceu (mínimo ${MIN_OTHER_DETAILS} caracteres).`;
+        reportDetails.focus();
+        return;
+      }
+      reportStatus.textContent = '';
       sendReportBtn.disabled = true; // evita enviar duas vezes
-      socket.emit('report', {
-        reason: $('reportReason').value,
-        details: $('reportDetails').value,
-      });
+      socket.emit('report', { reason: reportReason.value, details });
     });
 
     socket.on('report-sent', () => {
       closeConnection();
-      $('reportDetails').value = '';
+      reportDetails.value = '';
       setState('ended', 'Denúncia enviada e chamada encerrada. Agradecemos por ajudar a manter o Libres seguro.');
     });
 
     socket.on('report-error', (message) => {
       sendReportBtn.disabled = false;
-      setStatus(message);
+      reportStatus.textContent = message;
     });
 
     // ---------- Eventos do servidor ----------
