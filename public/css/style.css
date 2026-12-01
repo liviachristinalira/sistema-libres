@@ -1,20 +1,23 @@
 /* ========== Variáveis: para mudar a cara do sistema, comece por aqui ========== */
 :root {
-  --color-bg: #f4f6fb;
-  --color-surface: #ffffff;
-  --color-text: #1f2937;
-  --color-muted: #6b7280;
-  --color-border: #d1d5db;
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
-  --color-danger: #dc2626;
-  --color-danger-dark: #b91c1c;
-  --color-error-bg: #fee2e2;
-  --color-error-text: #991b1b;
-  --color-success-bg: #dcfce7;
-  --color-success-text: #166534;
-  --color-info-bg: #e0f2fe;
-  --color-info-text: #075985;
+  --burgundy: #60132d;
+  --burgundy-dark: #3f0b1d;
+  --burgundy-light: #8a2a4b;
+  --sand: #d2ad68;
+  --gold: #b8892f; /* "dourado": troque aqui se tiver um código específico */
+  --cream: #fbf6ec;
+  --cream-border: #e8dcc0;
+  --ink: #2a1018;
+  --muted: #7a5c66;
+
+  --danger: #b42318;
+  --danger-dark: #8f1b12;
+  --error-bg: #fde8ea;
+  --error-text: #8c1d2f;
+  --success-bg: #e6f3e6;
+  --success-text: #1f5a2b;
+  --info-bg: #f6ecd2;
+  --info-text: #6b4f12;
 
   --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 12px;
@@ -29,8 +32,8 @@
 
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--cream);
+  color: var(--ink);
   font-family: var(--font-family);
   line-height: 1.5;
 }
@@ -41,28 +44,76 @@ main, .app-header, .app-footer {
   padding: 0 var(--space);
 }
 
-h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--space); }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--space); color: var(--burgundy); }
 
-a { color: var(--color-primary); }
+a { color: var(--burgundy); }
+
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* ========== Cabeçalho e rodapé ========== */
-.app-header { padding-top: 24px; padding-bottom: var(--space); text-align: center; }
-.logo { margin: 0; color: var(--color-primary); }
-.tagline { margin: 4px 0 0; color: var(--color-muted); }
+.app-header { padding-top: 16px; padding-bottom: 8px; text-align: center; }
+.app-header-logo { height: 64px; width: auto; }
 .app-footer { padding-top: 24px; padding-bottom: 24px; text-align: center; font-size: 0.9rem; }
 
-/* ========== Cartões e telas ========== */
+/* ========== Fundo das telas de login e cadastro ========== */
+body.auth-mode {
+  min-height: 100vh;
+  background-color: var(--burgundy-dark);
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(210, 173, 104, 0.55) 0, transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(138, 42, 75, 0.9) 0, transparent 42%),
+    radial-gradient(circle at 78% 88%, rgba(184, 137, 47, 0.5) 0, transparent 40%),
+    radial-gradient(circle at 8% 92%, rgba(96, 19, 45, 1) 0, transparent 45%);
+  background-size: 140% 140%;
+  background-attachment: fixed;
+  animation: drift 40s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.auth-mode { animation: none; }
+}
+
+body.auth-mode .app-header { display: none; }
+body.auth-mode .app-footer a { color: var(--sand); }
+
+/* ========== Cartão de login e cadastro ========== */
+.auth-screen { max-width: 420px; margin: 0 auto; padding: 32px 0; }
+
+.auth-card {
+  background: var(--cream);
+  border-top: 4px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  margin-bottom: var(--space);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.auth-card h2 {
+  text-align: center;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.brand { text-align: center; margin-bottom: 20px; }
+.brand-logo { display: block; width: 150px; height: auto; margin: 0 auto 8px; }
+.brand-tagline { margin: 0; color: var(--burgundy); font-style: italic; }
+
+.auth-links { text-align: right; margin: -8px 0 var(--space); }
+
+/* ========== Cartões da sala de chamada ========== */
 .card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: #fff;
+  border: 1px solid var(--cream-border);
   border-radius: var(--radius);
   padding: var(--space);
   margin-bottom: var(--space);
 }
-
-#loginScreen, #signupScreen { max-width: 440px; margin-left: auto; margin-right: auto; }
-
-.screen-switch { margin: var(--space) 0 0; text-align: center; color: var(--color-muted); }
 
 /* ========== Formulários ========== */
 .field { margin-bottom: var(--space); min-width: 0; border: 0; padding: 0; }
@@ -72,18 +123,39 @@ a { color: var(--color-primary); }
 input[type="text"], input[type="email"], input[type="password"], select {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--cream-border);
   border-radius: 8px;
   font: inherit;
   background: #fff;
-  color: var(--color-text);
+  color: var(--ink);
 }
 
-.hint { margin: 4px 0 0; font-size: 0.85rem; color: var(--color-muted); }
+/* Campo com ícone (como na referência) */
+.input-icon {
+  display: flex;
+  border: 1px solid var(--cream-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.input-icon:focus-within { border-color: var(--burgundy); box-shadow: 0 0 0 3px rgba(96, 19, 45, 0.2); }
+.input-icon .icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 46px;
+  background: var(--sand);
+  color: var(--burgundy);
+}
+.input-icon input { flex: 1; min-width: 0; border: 0; border-radius: 0; }
+.input-icon input:focus-visible { outline: none; }
+
+.hint { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
 
 .choice { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .choice legend { width: 100%; }
 .choice-option { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--burgundy); }
 
 .checkbox { display: flex; align-items: flex-start; gap: 8px; margin-bottom: var(--space); }
 .checkbox input { margin-top: 4px; }
@@ -96,21 +168,40 @@ input[type="text"], input[type="email"], input[type="password"], select {
 /* ========== Botões ========== */
 .btn {
   padding: 10px 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--cream-border);
   border-radius: 8px;
   background: #fff;
-  color: var(--color-text);
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) { background: #f3f4f6; }
+.btn:hover:not(:disabled) { background: var(--cream); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-.btn-primary:hover:not(:disabled) { background: var(--color-primary-dark); }
+.btn-primary {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.btn-primary:hover:not(:disabled) { background: var(--burgundy-light); }
 
-.btn-danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
-.btn-danger:hover:not(:disabled) { background: var(--color-danger-dark); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--danger-dark); }
+
+/* Botão escuro abaixo do cartão (como o "Register" da referência) */
+.btn-alt {
+  padding: 14px 16px;
+  background: rgba(63, 11, 29, 0.88);
+  border-color: var(--gold);
+  color: var(--sand);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.btn-alt:hover:not(:disabled) { background: var(--burgundy-dark); color: #fff; }
 
 .btn-block { display: block; width: 100%; }
 
@@ -118,23 +209,20 @@ input[type="text"], input[type="email"], input[type="password"], select {
   border: 0;
   background: none;
   padding: 4px 0;
-  color: var(--color-primary);
+  color: var(--burgundy);
   text-decoration: underline;
 }
 .btn-link:hover:not(:disabled) { background: none; }
-#resetBtn { margin-top: 8px; }
-
-:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
 /* ========== Avisos ========== */
 .alert { padding: 10px 12px; border-radius: 8px; margin: 0 0 var(--space); }
-.alert-error { background: var(--color-error-bg); color: var(--color-error-text); }
-.alert-success { background: var(--color-success-bg); color: var(--color-success-text); }
-.alert-info { background: var(--color-info-bg); color: var(--color-info-text); }
+.alert-error { background: var(--error-bg); color: var(--error-text); }
+.alert-success { background: var(--success-bg); color: var(--success-text); }
+.alert-info { background: var(--info-bg); color: var(--info-text); }
 
 /* ========== Sala de chamada ========== */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.user-info { margin: 0; font-weight: 600; }
+.user-info { margin: 0; font-weight: 600; color: var(--burgundy); }
 
 .status { margin: 4px 0; }
 .partner-info { margin: 4px 0 0; font-weight: 600; }
@@ -143,12 +231,13 @@ input[type="text"], input[type="email"], input[type="password"], select {
 @media (min-width: 700px) { .videos { grid-template-columns: 1fr 1fr; } }
 
 .video-box { margin: 0; }
-.video-box figcaption { margin-bottom: 4px; font-weight: 600; }
+.video-box figcaption { margin-bottom: 4px; font-weight: 600; color: var(--burgundy); }
 .video-box video {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  background: #111827;
+  background: var(--burgundy-dark);
+  border: 2px solid var(--sand);
   border-radius: var(--radius);
 }

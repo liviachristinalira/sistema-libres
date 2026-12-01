@@ -4,92 +4,123 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Libres</title>
-  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header class="app-header">
-    <h1 class="logo">Libres</h1>
-    <p class="tagline">Pratique Libras em chamadas de vídeo com surdos e ouvintes</p>
+    <img class="app-header-logo" src="/img/logo-libres.svg" alt="Libres">
   </header>
 
   <main>
     <!-- Tela: entrar -->
-    <section id="loginScreen" class="screen card" data-screen="login">
-      <h2>Entrar</h2>
-      <form id="loginForm" novalidate>
-        <div class="field">
-          <label for="loginEmail">E-mail</label>
-          <input id="loginEmail" type="email" autocomplete="email">
+    <section id="loginScreen" class="screen auth-screen" data-screen="login">
+      <div class="auth-card">
+        <div class="brand">
+          <img class="brand-logo" src="/img/logo-libres.svg" alt="Libres">
+          <p class="brand-tagline">Mais que aprender Libras, é conectar pessoas</p>
         </div>
-        <div class="field">
-          <label for="loginPassword">Senha</label>
-          <input id="loginPassword" type="password" autocomplete="current-password">
-        </div>
-        <p id="loginMessage" class="alert" role="alert" hidden></p>
-        <button id="loginBtn" type="submit" class="btn btn-primary btn-block">Entrar</button>
-        <button id="resetBtn" type="button" class="btn btn-link">Esqueci minha senha</button>
-      </form>
-      <p class="screen-switch">
-        Ainda não tem conta?
-        <button id="goSignup" type="button" class="btn btn-link">Criar conta</button>
-      </p>
+        <h2>Entrar</h2>
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">E-mail</label>
+            <div class="input-icon">
+              <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              </span>
+              <input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+            </div>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Senha</label>
+            <div class="input-icon">
+              <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
+            </div>
+          </div>
+          <div class="auth-links">
+            <button id="resetBtn" type="button" class="btn btn-link">Esqueci minha senha</button>
+          </div>
+          <p id="loginMessage" class="alert" role="alert" hidden></p>
+          <button id="loginBtn" type="submit" class="btn btn-primary btn-block">Entrar</button>
+        </form>
+      </div>
+      <button id="goSignup" type="button" class="btn btn-alt btn-block">Criar conta</button>
     </section>
 
     <!-- Tela: criar conta -->
-    <section id="signupScreen" class="screen card" data-screen="signup" hidden>
-      <h2>Criar conta</h2>
-      <form id="signupForm" novalidate>
-        <div class="field">
-          <label for="signupNome">Nome</label>
-          <input id="signupNome" type="text" maxlength="100" autocomplete="name">
-          <p class="hint">É o nome que a outra pessoa vê na chamada.</p>
+    <section id="signupScreen" class="screen auth-screen" data-screen="signup" hidden>
+      <div class="auth-card">
+        <div class="brand">
+          <img class="brand-logo" src="/img/logo-libres.svg" alt="Libres">
+          <p class="brand-tagline">Mais que aprender Libras, é conectar pessoas</p>
         </div>
-        <div class="field">
-          <label for="signupEmail">E-mail</label>
-          <input id="signupEmail" type="email" autocomplete="email">
-          <p class="hint">Seu e-mail não é mostrado para outras pessoas.</p>
-        </div>
-        <div class="field">
-          <label for="signupPassword">Senha</label>
-          <input id="signupPassword" type="password" autocomplete="new-password">
-          <p class="hint">Mínimo de 6 caracteres.</p>
-        </div>
+        <h2>Criar conta</h2>
+        <form id="signupForm" novalidate>
+          <div class="field">
+            <label for="signupNome">Nome</label>
+            <div class="input-icon">
+              <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+              </span>
+              <input id="signupNome" type="text" maxlength="100" autocomplete="name" placeholder="Seu nome">
+            </div>
+            <p class="hint">É o nome que a outra pessoa vê na chamada.</p>
+          </div>
+          <div class="field">
+            <label for="signupEmail">E-mail</label>
+            <div class="input-icon">
+              <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              </span>
+              <input id="signupEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+            </div>
+            <p class="hint">Seu e-mail não é mostrado para outras pessoas.</p>
+          </div>
+          <div class="field">
+            <label for="signupPassword">Senha</label>
+            <div class="input-icon">
+              <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+            </div>
+          </div>
 
-        <fieldset class="field choice">
-          <legend>Na plataforma, eu sou</legend>
-          <label class="choice-option">
-            <input type="radio" name="signupRole" value="aluno" checked> Aluno
-          </label>
-          <label class="choice-option">
-            <input type="radio" name="signupRole" value="professor"> Professor
-          </label>
-        </fieldset>
+          <fieldset class="field choice">
+            <legend>Na plataforma, eu sou</legend>
+            <label class="choice-option">
+              <input type="radio" name="signupRole" value="aluno" checked> Aluno
+            </label>
+            <label class="choice-option">
+              <input type="radio" name="signupRole" value="professor"> Professor
+            </label>
+          </fieldset>
 
-        <fieldset class="field choice">
-          <legend>Sobre audição, eu sou</legend>
-          <label class="choice-option">
-            <input type="radio" name="signupProfile" value="ouvinte" checked> Ouvinte
-          </label>
-          <label class="choice-option">
-            <input type="radio" name="signupProfile" value="surdo"> Surdo
-          </label>
-        </fieldset>
+          <fieldset class="field choice">
+            <legend>Sobre audição, eu sou</legend>
+            <label class="choice-option">
+              <input type="radio" name="signupProfile" value="ouvinte" checked> Ouvinte
+            </label>
+            <label class="choice-option">
+              <input type="radio" name="signupProfile" value="surdo"> Surdo
+            </label>
+          </fieldset>
 
-        <label class="checkbox">
-          <input id="acceptTerms" type="checkbox">
-          <span>
-            Tenho 16 anos ou mais e li e aceito os
-            <a href="/termos.html" target="_blank" rel="noopener">termos de uso e privacidade</a>.
-          </span>
-        </label>
+          <label class="checkbox">
+            <input id="acceptTerms" type="checkbox">
+            <span>
+              Tenho 16 anos ou mais e li e aceito os
+              <a href="/termos.html" target="_blank" rel="noopener">termos de uso e privacidade</a>.
+            </span>
+          </label>
 
-        <p id="signupMessage" class="alert" role="alert" hidden></p>
-        <button id="signupBtn" type="submit" class="btn btn-primary btn-block">Criar conta</button>
-      </form>
-      <p class="screen-switch">
-        Já tem conta?
-        <button id="goLogin" type="button" class="btn btn-link">Entrar</button>
-      </p>
+          <p id="signupMessage" class="alert" role="alert" hidden></p>
+          <button id="signupBtn" type="submit" class="btn btn-primary btn-block">Criar conta</button>
+        </form>
+      </div>
+      <button id="goLogin" type="button" class="btn btn-alt btn-block">Já tenho conta</button>
     </section>
 
     <!-- Tela: sala de chamada -->
