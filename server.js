@@ -9,6 +9,7 @@ const userRoutes = require("./src/routes/userRoutes");
 const http = require("http");
 const { Server } = require("socket.io");
 const registerSignaling = require("./src/sockets/signaling");
+const iceRoutes = require("./src/routes/iceRoutes");
 
 const app = express();
 
@@ -41,9 +42,7 @@ app.use(
 app.use(express.json({ limit: "10kb" }));
 app.use(express.static("public"));
 
-app.get("/health", (req, res) => res.json({ status: "ok" }));
-
-// Limite de requisições por IP nas rotas da API
+// 1. Primeiro criamos o limitador de requisições
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 200,
@@ -52,8 +51,12 @@ const apiLimiter = rateLimit({
   message: { error: "Muitas requisições. Tente novamente em alguns minutos." },
 });
 
+// 2. Depois aplicamos o limitador e registramos as rotas (sem duplicar)
 app.use("/api", apiLimiter);
 app.use("/api/users", userRoutes);
+app.use("/api/ice-servers", iceRoutes);
+
+app.get("/health", (req, res) => res.json({ status: "ok" }));
 
 const server = http.createServer(app);
 const io = new Server(server);

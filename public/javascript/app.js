@@ -67,6 +67,7 @@ let pc = null;
 let pendingCandidates = [];
 let state = "noCamera";
 let me = null; // dados do usuário logado
+let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }]; // substituído pela lista do servidor
 
 // ---------- Utilitários de tela ----------
 
@@ -82,6 +83,7 @@ const setStatus = (text) => (statusEl.textContent = text);
 
 function showScreen(name) {
   Object.entries(screens).forEach(([key, el]) => (el.hidden = key !== name));
+  document.body.classList.toggle("auth-mode", name !== "call");
   const focusId = { login: "loginEmail", signup: "signupNome" }[name];
   if (focusId) $(focusId).focus();
 }
@@ -217,6 +219,22 @@ function showUserInfo() {
     `Você entrou como ${me.nome || me.email} (${me.role}, ${me.profile})`;
 }
 
+// Busca a lista de servidores STUN e TURN. Se falhar, mantém o STUN padrão.
+async function loadIceServers(token) {
+  try {
+    const res = await fetch('/api/ice-servers', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+      iceServers = data.iceServers;
+    }
+  } catch (err) {
+    // mantém o STUN padrão
+  }
+}
+
 // Carrega o perfil no servidor e abre a sala de chamada. messageEl: onde mostrar erros
 async function enterApp(user, messageEl) {
   const token = await user.getIdToken();
@@ -234,6 +252,7 @@ async function enterApp(user, messageEl) {
   }
   me = await res.json();
   showUserInfo();
+  await loadIceServers(token);
 
   socket.auth = { token };
   socket.connect();
@@ -533,8 +552,11 @@ function closeConnection() {
 function createPeerConnection() {
   closeConnection();
 
+  // ?relay=1 na URL força a chamada a passar pelo servidor TURN (serve para testar o TURN)
+  const forceRelay = new URLSearchParams(location.search).get("relay") === "1";
   pc = new RTCPeerConnection({
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    iceServers,
+    iceTransportPolicy: forceRelay ? "relay" : "all",
   });
 
   pc.onicecandidate = (e) => {
